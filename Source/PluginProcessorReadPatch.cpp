@@ -157,6 +157,15 @@ void OdinAudioProcessor::readPatch(const ValueTree &newState) {
 	}
 
 	setMonoPolyLegato(VALUETREETOPLAYMODE((int)m_value_tree.state.getChildWithName("misc")["legato"]));
+
+	// the editor does this as well, but there might be none
+	setFXButtonsPosition(m_value_tree_fx["delay_position"],
+	                     m_value_tree_fx["phaser_position"],
+	                     m_value_tree_fx["flanger_position"],
+	                     m_value_tree_fx["chorus_position"],
+	                     m_value_tree_fx["reverb_position"]);
+
+	onPatchRead();
 }
 
 bool OdinAudioProcessor::checkLoadParameter(const String &p_name) {

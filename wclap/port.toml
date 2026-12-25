@@ -1,0 +1,36 @@
+title = "Odin 2"
+description = "Polyphonic synthesizer with 24 voices, 11 oscillator types and drawn waves"
+authors = ["TheWaveWarden"]
+license = "GPL-3.0-or-later"
+homepage = "https://thewavewarden.com"
+own = ["Source/audio/Oscillators/Wavetables"]
+
+[upstream]
+repository = "https://github.com/TheWaveWarden/odin2"
+commit = "4723479007927420cfd46469145afa9940b7c700"
+changes = "Built for WebAssembly, with the editor as a separate web module and dialogs that don't block."
+
+[[component]]
+name = "Aldrich"
+kind = "font"
+license = "OFL-1.1"
+url = "https://fonts.google.com/specimen/Aldrich"
+copyright = ["Copyright (c) 2011, Matthew Desmond, with Reserved Font Name Aldrich"]
+paths = ["assets/font/aldrich_regular.ttf"]
+notice = ["assets/font/OFL.txt"]
+
+[[component]]
+name = "zita-rev1"
+license = "GPL-2.0-or-later"
+url = "https://github.com/royvegard/zita-rev1"
+copyright = ["Copyright (C) 2003-2011 Fons Adriaensen"]
+paths = ["Source/audio/FX/ZitaReverb.cpp", "Source/audio/FX/ZitaReverb.h", "Source/audio/FX/ParametricEQ.cpp", "Source/audio/FX/ParametricEQ.h"]
+notice = ["Source/audio/FX/ZitaReverb.cpp"]
+
+[[component]]
+name = "Hedley"
+license = "MIT"
+url = "https://github.com/nemequ/hedley"
+copyright = ["Copyright 2016-2021 Evan Nemerson"]
+paths = ["libs/json/include/nlohmann/thirdparty/hedley"]
+notice = ["libs/json/LICENSE.MIT"]

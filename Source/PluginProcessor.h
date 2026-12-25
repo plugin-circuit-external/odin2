@@ -46,7 +46,7 @@ class OdinEditor;
 class OdinAudioProcessor : public AudioProcessor {
 public:
 
-	OdinAudioProcessor();
+	OdinAudioProcessor() noexcept;
 	~OdinAudioProcessor();
 
 	void prepareToPlay(double sampleRate, int samplesPerBlock) override;
@@ -92,6 +92,12 @@ public:
 	void migratePatch(ValueTree &p_patch);
 	void readPatch(const ValueTree &newState);
 
+	AudioProcessorValueTreeState &getValueTree() {
+		return m_value_tree;
+	}
+
+	// called after a patch was loaded
+	std::function<void()> onPatchRead              = []() {};
 	std::function<void()> onSetStateInformation    = []() {};
 	std::function<void(float)> updatePitchWheelGUI = [](float p_value) {};
 	std::function<void(float)> updateModWheelGUI   = [](float p_value) {};

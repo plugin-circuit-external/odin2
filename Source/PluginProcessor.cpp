@@ -13,7 +13,9 @@
 ** GNU General Public License for more details.
 */
 
+#if !ODIN_HEADLESS
 #include "PluginEditor.h"
+#endif
 #include "PluginProcessor.h"
 
 // these files contain the actual implementation to split this class

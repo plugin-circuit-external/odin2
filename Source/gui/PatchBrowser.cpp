@@ -143,8 +143,7 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 		DBG("DELETE directory: " + m_soundbank_selector.getDirectory() + File::getSeparatorString() + p_string);
 		String absolute_path = m_soundbank_selector.getDirectory() + File::getSeparatorString() + p_string;
 
-		if (AlertWindow::showOkCancelBox(
-		        AlertWindow::WarningIcon, "Delete Category", "Are you sure you want to delete the Soundbank " + p_string + " and ALL the presets in it?", {}, {}, {})) {
+		Helpers::confirm("Delete Category", "Are you sure you want to delete the Soundbank " + p_string + " and ALL the presets in it?", *this, [this, absolute_path] {
 			File file_to_delete(absolute_path);
 			if (file_to_delete.deleteRecursively()) {
 				DBG("Directory was deleted!");
@@ -161,15 +160,14 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 			} else {
 				DBG("file was NOT deleted!");
 			}
-		}
+		});
 	};
 
 	m_category_selector.passDeleteToPatchBrowser = [&](String p_string) {
 		DBG("DELETE directory: " + m_category_selector.getDirectory() + File::getSeparatorString() + p_string);
 		String absolute_path = m_category_selector.getDirectory() + File::getSeparatorString() + p_string;
 
-		if (AlertWindow::showOkCancelBox(
-		        AlertWindow::WarningIcon, "Delete Category", "Are you sure you want to delete the category " + p_string + " and ALL the presets in it?", {}, {}, {})) {
+		Helpers::confirm("Delete Category", "Are you sure you want to delete the category " + p_string + " and ALL the presets in it?", *this, [this, absolute_path] {
 			File file_to_delete(absolute_path);
 			if (file_to_delete.deleteRecursively()) {
 				DBG("DBG: Directory was deleted!");
@@ -183,14 +181,14 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 			} else {
 				DBG("file was NOT deleted!");
 			}
-		}
+		});
 	};
 
 	m_patch_selector.passDeleteToPatchBrowser = [&](String p_string) {
 		DBG("DELETE patch: " + m_patch_selector.getDirectory() + File::getSeparatorString() + p_string);
 		String absolute_path = m_patch_selector.getDirectory() + File::getSeparatorString() + p_string;
 
-		if (AlertWindow::showOkCancelBox(AlertWindow::WarningIcon, "Delete Preset", "Are you sure you want to delete preset " + p_string + "?", {}, {}, {})) {
+		Helpers::confirm("Delete Preset", "Are you sure you want to delete preset " + p_string + "?", *this, [this, absolute_path] {
 			File file_to_delete(absolute_path);
 			if (file_to_delete.deleteFile()) {
 				DBG("file was deleted!");
@@ -202,7 +200,7 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 			} else {
 				DBG("file was NOT deleted!");
 			}
-		}
+		});
 	};
 
 	m_patch_selector.onCreateNewFile = [&](String p_string) {
@@ -210,13 +208,7 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 
 		File file_to_write(p_string + ".odin");
 
-		//check whether file already exists
-		if (file_to_write.existsAsFile()) {
-			if (!(AlertWindow::showOkCancelBox(AlertWindow::WarningIcon, "Preset already exists!", "Are you sure you want to overwrite it?", {}, {}, {}))) {
-				//user selected cancel
-				return;
-			}
-		}
+		auto write = [this, file_to_write, p_string] {
 		FileOutputStream file_stream(file_to_write);
 		if (file_stream.openedOk()) {
 			savePatchInOpenedFileStream(file_stream);
@@ -229,6 +221,14 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 			const auto patch     = m_patch_selector.getSelectedEntry();
 			writeSelectedEntriesToValueTree(soundbank, category, patch);
 		}
+		};
+
+		//check whether file already exists
+		if (file_to_write.existsAsFile()) {
+			Helpers::confirm("Preset already exists!", "Are you sure you want to overwrite it?", *this, write);
+		} else {
+			write();
+		}
 	};
 
 	m_category_selector.onCreateNewFile = [&](String p_string) {
@@ -238,7 +238,7 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 
 		//check whether directory already exists
 		if (dir_to_create.isDirectory()) {
-			AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon, "Category Exists!", "The category you're trying to create already exists!", "Ok");
+			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon, "Category Exists!", "The category you're trying to create already exists!", "Ok");
 			return;
 		}
 		if (dir_to_create.createDirectory()) {
@@ -256,7 +256,7 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 
 		//check whether directory already exists
 		if (dir_to_create.isDirectory()) {
-			AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon, "Soundbank Exists!", "The soundbank you're trying to create already exists!", "Ok");
+			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon, "Soundbank Exists!", "The soundbank you're trying to create already exists!", "Ok");
 			return;
 		}
 		if (dir_to_create.createDirectory()) {
@@ -297,17 +297,19 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 				ConfigFileManager::getInstance().setOptionPatchDir(file_to_write.getParentDirectory().getFullPathName());
 				ConfigFileManager::getInstance().saveDataToFile();
 
-				//check whether file already exists
-				if (file_to_write.existsAsFile()) {
-					if (!(AlertWindow::showOkCancelBox(AlertWindow::WarningIcon, "File already exists!", "Are you sure you want to overwrite it?", {}, {}, {}))) {
-						//user selected cancel
-						return;
-					}
-				}
+				auto write = [this, file_to_write] {
 				FileOutputStream file_stream(file_to_write);
 				if (file_stream.openedOk()) {
 					savePatchInOpenedFileStream(file_stream);
 					m_patch_selector.regenerateContent();
+				}
+				};
+
+				//check whether file already exists
+				if (file_to_write.existsAsFile()) {
+					Helpers::confirm("File already exists!", "Are you sure you want to overwrite it?", *this, write);
+				} else {
+					write();
 				}
 			}
 		});
@@ -318,7 +320,7 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 	m_soundbank_selector.onExport = [&](String p_directory) {
 		File soundbank_file(m_category_selector.getDirectory());
 		if (!soundbank_file.isDirectory()) {
-			AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon, "No soundbank selected!", "You appear to not have selected any soundbank.", "Bummer");
+			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon, "No soundbank selected!", "You appear to not have selected any soundbank.", "Bummer");
 		}
 
 		auto suggested_dir = ConfigFileManager::getInstance().getOptionSoundbankDir();
@@ -341,13 +343,7 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 				ConfigFileManager::getInstance().setOptionSoundbankDir(file_to_write.getParentDirectory().getFullPathName());
 				ConfigFileManager::getInstance().saveDataToFile();
 
-				//check whether file already exists
-				if (file_to_write.existsAsFile()) {
-					if (!(AlertWindow::showOkCancelBox(AlertWindow::WarningIcon, "File already exists!", "Are you sure you want to overwrite it?", {}, {}, {}))) {
-						//user selected cancel
-						return;
-					}
-				}
+				auto write = [this, file_to_write] {
 
 				File soundbank_file_lambda(m_category_selector.getDirectory());
 				DBG(soundbank_file_lambda.getFullPathName() + " to");
@@ -372,6 +368,14 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 
 					DBG("saved " + file_to_write.getFullPathName());
 				}
+				};
+
+				//check whether file already exists
+				if (file_to_write.existsAsFile()) {
+					Helpers::confirm("File already exists!", "Are you sure you want to overwrite it?", *this, write);
+				} else {
+					write();
+				}
 			}
 		});
 	};
@@ -389,7 +393,7 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 
 		File move_target(p_directory + File::getSeparatorString() + p_new_name + ".odin");
 		if (move_target.existsAsFile()) {
-			AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon,
+			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon,
 			                            "Preset already exists!",
 			                            "The preset you're trying to create already exists, please choose another name "
 			                            "or remove the other one.",
@@ -417,7 +421,7 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 
 		File move_target(p_directory + File::getSeparatorString() + p_new_name);
 		if (move_target.isDirectory()) {
-			AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon,
+			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon,
 			                            "Category already exists!",
 			                            "The category you're trying to create already exists, please choose another name "
 			                            "or remove the other one.",
@@ -450,7 +454,7 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 
 		File move_target(p_directory + File::getSeparatorString() + p_new_name);
 		if (move_target.isDirectory()) {
-			AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon,
+			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon,
 			                            "Soundbank already exists!",
 			                            "The soundbank you're trying to create already exists, please choose another name "
 			                            "or remove the other one.",
@@ -483,7 +487,7 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 
 		File move_target(target_absolute);
 		if (move_target.isDirectory()) {
-			AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon,
+			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon,
 			                            "Category already exists!",
 			                            "The category you're trying to create already exists, please choose another name "
 			                            "or remove the other one.",
@@ -512,7 +516,7 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 		File move_target(m_category_selector.getDirectory() + File::getSeparatorString() + p_target_cat + File::getSeparatorString() + p_file + ".odin");
 
 		if (move_target.existsAsFile()) {
-			AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon,
+			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon,
 			                            "Preset already exists!",
 			                            "The preset you're trying to create already exists, please choose another name "
 			                            "or remove the other one.",
@@ -538,7 +542,7 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 
 		File move_target(target_absolute);
 		if (move_target.isDirectory()) {
-			AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon,
+			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon,
 			                            "Category already exists!",
 			                            "The category you're trying to create already exists, please choose another name "
 			                            "or remove the other one.",
@@ -566,7 +570,7 @@ PatchBrowser::PatchBrowser(OdinAudioProcessor &p_processor, AudioProcessorValueT
 		File copy_target(m_category_selector.getDirectory() + File::getSeparatorString() + p_target_cat + File::getSeparatorString() + p_file + ".odin");
 
 		if (copy_target.existsAsFile()) {
-			AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon,
+			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon,
 			                            "Preset already exists!",
 			                            "The preset you're trying to create already exists, please choose another name "
 			                            "or remove the other one.",
@@ -610,7 +614,7 @@ void PatchBrowser::loadPatchFromOpenedFileStream(juce::FileInputStream &p_file_s
 	std::string version_string;
 	if (checkForBiggerVersion(p_file_stream, version_string)) {
 		//abort with icon
-		AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon,
+		AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon,
 		                            "Cannot load patch!",
 		                            "The bad news: You cannot load this patch, because you are on version " + ODIN_VERSION_STRING +
 		                                ".\nThe good news: The patch you're trying to load was created on version " + version_string +
@@ -903,7 +907,7 @@ void PatchBrowser::loadPatchWithFileBrowserAndCopyToCategory(String p_directory)
 				ConfigFileManager::getInstance().saveDataToFile();
 
 				if (copy_target.existsAsFile()) {
-					AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon,
+					AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon,
 					                            "Preset already exists!",
 					                            "The preset you're trying to import already exists in this category, "
 					                            "please choose a different category name "

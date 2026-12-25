@@ -53,6 +53,7 @@ public:
 
 	juce::Image getUIAsset (UIAssets::Indices p_index, unsigned int p_zoom);
 	bool launchImageCreationThreads (unsigned int p_zoom);
+	juce::Image createScaledImage (int p_index, unsigned int p_zoom) const;
 	void createScaledImageAssets (unsigned int p_zoom, int p_thread_index, std::atomic<float>& p_progress);
 
 	bool isCurrentlyRescaling() const;
@@ -72,7 +73,7 @@ private:
 	bool assetFolderExistsAndContainsImages() const;
 	void popuplateStorageFromFolder();
 
-	int m_zoom_size;
+	int m_zoom_size = 0;
 	const juce::File m_asset_folder;
 	juce::File m_scaled_asset_folder;
 

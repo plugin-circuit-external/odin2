@@ -35,7 +35,9 @@ void JsonGuiProvider::saveToFile() {
 juce::Rectangle<int> JsonGuiProvider::getBounds(const std::string &p_name, bool p_for_knob) {
 	if (!m_data.contains(p_name)) {
 		m_alert_window.setMessage(p_name);
+#if JUCE_MODAL_LOOPS_PERMITTED
 		m_alert_window.runModalLoop();
+#endif
 		setBoundsUnscaled(p_name, m_gui_editor.getData());
 	}
 

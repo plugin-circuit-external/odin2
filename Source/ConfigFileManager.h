@@ -45,6 +45,7 @@ public:
 	ConfigFileManager(ConfigFileManager const &) = delete;
 	void operator=(ConfigFileManager const &)    = delete;
 
+	void loadDataFromFile();
 	void saveDataToFile();
 
 	void setOptionBigGUI(bool p_GUI_big);
@@ -71,7 +72,6 @@ private:
 
 	int m_gui_scale = int(GuiScale::Z150);
 	void createDirIfNeeded();
-	void loadDataFromFile();
 	//the actual config values with default values
 	bool m_big_gui          = true;
 	bool m_show_tooltip     = false;

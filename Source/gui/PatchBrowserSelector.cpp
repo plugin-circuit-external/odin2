@@ -139,7 +139,7 @@ void PatchBrowserSelector::paint(Graphics &g) {
 void PatchBrowserSelector::applyInputField() {
 
 	if (m_input_field.getText().isEmpty()) {
-		AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon, "No name provided!", "Please enter a name into the text field!", "Jeeez, okay...");
+		AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon, "No name provided!", "Please enter a name into the text field!", "Jeeez, okay...");
 	} else {
 		onCreateNewFile(getDirectory() + File::getSeparatorString() + m_input_field.getText());
 		m_input_field_active = false;

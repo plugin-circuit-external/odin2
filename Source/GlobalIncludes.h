@@ -363,6 +363,20 @@ public:
 		});
 	}
 
+	// asks the user, does nothing if they cancel
+	static void confirm(const String &title, const String &message, Component &owner, std::function<void()> onConfirm) {
+		AlertWindow::showOkCancelBox(AlertWindow::WarningIcon,
+		                             title,
+		                             message,
+		                             {},
+		                             {},
+		                             nullptr,
+		                             ModalCallbackFunction::create([owner = Component::SafePointer<Component>(&owner), onConfirm = std::move(onConfirm)](int result) {
+			                             if (owner && result)
+				                             onConfirm();
+		                             }));
+	}
+
 	static const Font getAldrichFont(float p_size) {
 #ifndef ODIN_WIN
 		// JUCE scales a font so that "ascent + descent" equals the requested height, but platforms read

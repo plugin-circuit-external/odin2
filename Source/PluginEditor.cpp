@@ -128,13 +128,7 @@ OdinEditor::OdinEditor(OdinAudioProcessor &p_processor, AudioProcessorValueTreeS
 	m_patch_browser.forceValueTreeLambda = [&]() { forceValueTreeOntoComponents(true); };
 
 	m_reset.onClick = [&]() {
-		if (AlertWindow::showOkCancelBox(AlertWindow::WarningIcon,
-		                                 "Reset Synth",
-		                                 "This will reset the synth to its initial state and you will lose "
-		                                 "your patch!",
-		                                 {},
-		                                 {},
-		                                 {})) {
+		Helpers::confirm("Reset Synth", "This will reset the synth to its initial state and you will lose your patch!", *this, [this] {
 
 			// replace stream with patch from binary data
 			MemoryInputStream init_stream(BinaryData::init_patch_odin, BinaryData::init_patch_odinSize, false);
@@ -151,7 +145,7 @@ OdinEditor::OdinEditor(OdinAudioProcessor &p_processor, AudioProcessorValueTreeS
 			forceValueTreeOntoComponents(true);
 
 			DBG("Loaded init patch");
-		}
+		});
 	};
 
 	OdinKnob::setOdinPointer(&p_processor);

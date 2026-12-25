@@ -26,7 +26,7 @@ BrowserEntry::BrowserEntry(String p_text) : m_text(p_text) {
 
 	m_rename_editor.onReturnKey = [&]() {
 		if (m_rename_editor.getText().isEmpty()) {
-			AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon, "Empty Name", "Please input a valid name!", "Ok");
+			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon, "Empty Name", "Please input a valid name!", "Ok");
 			return;
 		}
 		hideRenameEditor();

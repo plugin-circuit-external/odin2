@@ -17,9 +17,29 @@
 
 #include "PluginProcessor.h"
 
-OdinAudioProcessor::OdinAudioProcessor() :
+namespace {
+// Takes the parameters as one array: the ParameterLayout constructor for a list of them becomes one huge function,
+// which takes some compilers minutes and gigabytes
+struct ParameterList {
+	template <typename... Parameters>
+	ParameterList(std::unique_ptr<Parameters>... parameters) noexcept {
+		for (RangedAudioParameter *parameter : std::initializer_list<RangedAudioParameter *>{parameters.release()...})
+			list.emplace_back(parameter);
+	}
+
+	operator AudioProcessorValueTreeState::ParameterLayout() {
+		return {list.begin(), list.end()};
+	}
+
+	std::vector<std::unique_ptr<RangedAudioParameter>> list;
+};
+} // namespace
+
+// noexcept: cleaning up after each of the hundreds of members makes the same trouble
+OdinAudioProcessor::OdinAudioProcessor() noexcept :
     AudioProcessor(BusesProperties().withOutput("Output", AudioChannelSet::stereo(), true)),
     m_value_tree(*this, nullptr, Identifier("Odin"),
+                 ParameterList
 #include "AudioValueTree.h" //contains the definition of audiotree. WATCH CLOSELY: is IN m_value_tree constructor brackets
                  ),
 #include "ProcessorInitializerList.h" //contains the connection of Identifiers with their strings

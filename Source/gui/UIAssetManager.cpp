@@ -88,6 +88,13 @@ juce::Image UIAssetManager::getUIAsset(UIAssets::Indices p_index, unsigned int p
 	if (m_is_rescaling)
 		return juce::Image();
 
+#if ODIN_NO_THREADS
+	// every image is scaled when it is first drawn
+	auto &image = m_image_storage[int(p_index)];
+	if (image.isNull())
+		image = createScaledImage(int(p_index), m_zoom_size);
+#endif
+
 	return m_image_storage[int(p_index)];
 }
 
@@ -113,6 +120,13 @@ void UIAssetManager::popuplateStorageFromFolder() {
 }
 
 bool UIAssetManager::launchImageCreationThreads(unsigned int p_zoom) {
+#if ODIN_NO_THREADS
+	if (m_zoom_size != int(p_zoom))
+		m_image_storage.fill({});
+	m_zoom_size = p_zoom;
+	return false;
+#endif
+
 	m_zoom_size           = p_zoom;
 	m_scaled_asset_folder = m_asset_folder.getChildFile(juce::String(p_zoom));
 
@@ -134,6 +148,17 @@ bool UIAssetManager::launchImageCreationThreads(unsigned int p_zoom) {
 	return true;
 }
 
+juce::Image UIAssetManager::createScaledImage(int p_index, unsigned int p_zoom) const {
+	auto unscaled_image = juce::ImageCache::getFromMemory(UIAssetsData::Data[p_index], UIAssetsSize::Size[p_index]);
+	jassert((unscaled_image.getWidth() % int(GuiScale::Z200)) == 0);
+	jassert((unscaled_image.getHeight() % int(GuiScale::Z200)) == 0);
+
+	const auto new_width  = (unscaled_image.getWidth() / int(GuiScale::Z200)) * p_zoom;
+	const auto new_height = (unscaled_image.getHeight() / int(GuiScale::Z200)) * p_zoom;
+
+	return unscaled_image.rescaled(new_width, new_height, juce::Graphics::highResamplingQuality);
+}
+
 void UIAssetManager::createScaledImageAssets(unsigned int p_zoom, int p_thread_index, std::atomic<float> &p_progress) {
 
 	juce::File target_folder = m_asset_folder.getChildFile(juce::String(int(p_zoom)));
@@ -144,18 +169,7 @@ void UIAssetManager::createScaledImageAssets(unsigned int p_zoom, int p_thread_i
 		const auto progress = float(i) / float(UIAssets::Indices::NumIndices);
 		p_progress.store(progress);
 
-		auto unscaled_image = juce::ImageCache::getFromMemory(UIAssetsData::Data[i], UIAssetsSize::Size[i]);
-		jassert((unscaled_image.getWidth() % int(GuiScale::Z200)) == 0);
-		jassert((unscaled_image.getHeight() % int(GuiScale::Z200)) == 0);
-
-		const auto new_width  = (unscaled_image.getWidth() / int(GuiScale::Z200)) * p_zoom;
-		const auto new_height = (unscaled_image.getHeight() / int(GuiScale::Z200)) * p_zoom;
-
-		const auto format = unscaled_image.getFormat();
-
-		juce::Image scaled_image(format, new_width, new_height, true);
-
-		scaled_image = unscaled_image.rescaled(new_width, new_height, juce::Graphics::highResamplingQuality);
+		const auto scaled_image = createScaledImage(i, p_zoom);
 
 		m_image_storage[i] = scaled_image;
 

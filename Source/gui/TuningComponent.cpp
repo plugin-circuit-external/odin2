@@ -112,18 +112,7 @@ void TuningComponent::exportSCLFileWithFileBrowser() {
 
 			    File file_to_write(file_name);
 
-			    //check whether file already exists
-			    if (file_to_write.existsAsFile()) {
-				    if (!(AlertWindow::showOkCancelBox(AlertWindow::WarningIcon,
-				                                       "File already exists!",
-				                                       "Are you sure you want to overwrite it?",
-				                                       {},
-				                                       {},
-				                                       {}))) {
-					    //user selected cancel
-					    return;
-				    }
-			    }
+			    auto write = [file_to_write, this] {
 			    FileOutputStream file_stream(file_to_write);
 
 			    ConfigFileManager::getInstance().saveDataToFile();
@@ -137,10 +126,18 @@ void TuningComponent::exportSCLFileWithFileBrowser() {
 				    file_stream.flush();
 				    //savePatchInOpenedFileStream(file_stream);
 			    } else {
-				    AlertWindow::showMessageBox(
+				    AlertWindow::showMessageBoxAsync(
 				        AlertWindow::AlertIconType::WarningIcon,
 				        "Unable to save file!",
 				        "Please make sure you have proper write-permissions for the selected directory!");
+			    }
+			    };
+
+			    //check whether file already exists
+			    if (file_to_write.existsAsFile()) {
+				    Helpers::confirm("File already exists!", "Are you sure you want to overwrite it?", *this, write);
+			    } else {
+				    write();
 			    }
 		    }
 	    });
@@ -172,18 +169,7 @@ void TuningComponent::exportKBMFileWithFileBrowser() {
 
 			    File file_to_write(file_name);
 
-			    //check whether file already exists
-			    if (file_to_write.existsAsFile()) {
-				    if (!(AlertWindow::showOkCancelBox(AlertWindow::WarningIcon,
-				                                       "File already exists!",
-				                                       "Are you sure you want to overwrite it?",
-				                                       {},
-				                                       {},
-				                                       {}))) {
-					    //user selected cancel
-					    return;
-				    }
-			    }
+			    auto write = [file_to_write, this] {
 			    FileOutputStream file_stream(file_to_write);
 
 			    ConfigFileManager::getInstance().setOptionTuningDir(
@@ -196,10 +182,18 @@ void TuningComponent::exportKBMFileWithFileBrowser() {
 				    file_stream << String(m_processor.m_tuning.keyboardMapping.rawText);
 				    file_stream.flush();
 			    } else {
-				    AlertWindow::showMessageBox(
+				    AlertWindow::showMessageBoxAsync(
 				        AlertWindow::AlertIconType::WarningIcon,
 				        "Unable to save file!",
 				        "Please make sure you have proper write-permissions for the selected directory!");
+			    }
+			    };
+
+			    //check whether file already exists
+			    if (file_to_write.existsAsFile()) {
+				    Helpers::confirm("File already exists!", "Are you sure you want to overwrite it?", *this, write);
+			    } else {
+				    write();
 			    }
 		    }
 	    });
@@ -254,7 +248,7 @@ void TuningComponent::importKBMFromFileBrowser(String p_directory,
 		try {
 			kbm_from_file = Tunings::readKBMFile(file_name.toStdString());
 		} catch (...) {
-			AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon,
+			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon,
 			                            "Unable to read keyboard mapping!",
 			                            "Please make sure the file is a proper keyboard mapping file!");
 			return;
@@ -297,7 +291,7 @@ void TuningComponent::importSCLFromFileBrowser(String p_directory,
 		try {
 			scale_from_file = Tunings::readSCLFile(file_name.toStdString());
 		} catch (...) {
-			AlertWindow::showMessageBox(AlertWindow::AlertIconType::WarningIcon,
+			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon,
 			                            "Unable to read Scala file!",
 			                            "Please make sure the file is a proper Scala file!");
 			return;

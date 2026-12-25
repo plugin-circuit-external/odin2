@@ -68,15 +68,23 @@ bool OdinAudioProcessor::isBusesLayoutSupported(const BusesLayout &layouts) cons
 
 //==============================================================================
 bool OdinAudioProcessor::hasEditor() const {
+#if ODIN_HEADLESS
+	return false;
+#else
 	return true;
+#endif
 }
 
 AudioProcessorEditor *OdinAudioProcessor::createEditor() {
 
+#if ODIN_HEADLESS
+	return nullptr;
+#else
 	OdinEditor *editor = new OdinEditor(*this, m_value_tree, m_is_standalone_plugin);
 	m_editor_pointer                 = editor;
 
 	return editor;
+#endif
 }
 
 //==============================================================================
@@ -107,6 +115,11 @@ void OdinAudioProcessor::setStateInformation(const void *data, int sizeInBytes) 
 	//if (wrapperType == wrapperType_Standalone) {
 	//		return;
 	//	}
+
+#if ODIN_HEADLESS
+	// keeps the audio thread away, which only tries this lock
+	const ScopedLock lock(getCallbackLock());
+#endif
 
 	std::unique_ptr<XmlElement> xmlState(getXmlFromBinary(data, sizeInBytes));
 	if (xmlState.get() != nullptr) {
@@ -145,15 +158,22 @@ void OdinAudioProcessor::setStateInformation(const void *data, int sizeInBytes) 
 
 		if (xmlState->hasTagName(m_value_tree.state.getType())) {
 
+			//a damaged state
+			if (xmlState->getChildByName("misc") == nullptr) {
+				return;
+			}
+
 			//avoid reading from newer patch versions
 			int patch_migration_version_read =
 			    xmlState->getChildByName("misc")->getIntAttribute("patch_migration_version");
 			if (patch_migration_version_read > ODIN_PATCH_MIGRATION_VERSION) {
-				AlertWindow::showMessageBox(
+#if !ODIN_HEADLESS
+				AlertWindow::showMessageBoxAsync(
 				    AlertWindow::AlertIconType::WarningIcon,
 				    "You are trying to load a project which was saved with a newer Version of Odin2. Please go to "
 				    "www.thewavewarden.com and download the newest version to properly use this project!",
 				    "Thanks, I will!");
+#endif
 				return;
 			}
 
@@ -170,9 +190,11 @@ void OdinAudioProcessor::setStateInformation(const void *data, int sizeInBytes) 
 
 			createDrawTablesFromValueTree();
 
+#if !ODIN_HEADLESS
 			if (m_editor_pointer) {
 				m_editor_pointer->forceValueTreeOntoComponents(false);
 			}
+#endif
 		}
 	}
 }
