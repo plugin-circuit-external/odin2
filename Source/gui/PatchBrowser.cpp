@@ -899,14 +899,22 @@ void PatchBrowser::loadPatchWithFileBrowserAndCopyToCategory(String p_directory)
 
 			// First copy the patch to the current category
 			if (!m_patch_selector.getDirectory().isEmpty()) {
-				String copy_target_string = m_patch_selector.getDirectory() + File::getSeparatorString() + file_to_read.getFileName();
+				// a file that is no patch changes nothing
+				if (!ValueTree::readFromStream(file_stream).getChildWithName("misc").isValid()) {
+					AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon, "Cannot load patch!", file_to_read.getFileName() + " is no Odin 2 patch.", "Ok");
+					return;
+				}
+
+				String copy_target_string = m_patch_selector.getDirectory() + File::getSeparatorString() + file_to_read.getFileNameWithoutExtension() + ".odin";
 				DBG("Copy Patch " + file_name + " to \n" + copy_target_string);
 
 				File copy_target(copy_target_string);
 				ConfigFileManager::getInstance().setOptionPatchDir(file_to_read.getParentDirectory().getFullPathName());
 				ConfigFileManager::getInstance().saveDataToFile();
 
-				if (copy_target.existsAsFile()) {
+				// the file system may not tell upper from lower case
+				const auto patches = copy_target.getParentDirectory().findChildFiles(File::findFiles, false);
+				if (std::any_of(patches.begin(), patches.end(), [&](const File &patch) { return patch.getFileName().equalsIgnoreCase(copy_target.getFileName()); })) {
 					AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon,
 					                            "Preset already exists!",
 					                            "The preset you're trying to import already exists in this category, "

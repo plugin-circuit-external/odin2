@@ -44,6 +44,7 @@ they exchange beside parameters. In `Source/`:
 - **No threads:** images are scaled when they are first drawn (`ODIN_NO_THREADS`).
 - A state without its "misc" part is ignored instead of crashing.
 - Soundbanks with names that start with `~` in them are unpacked where they belong.
+- Importing a file that is no patch says so and changes nothing. A name that exists already is refused, also in other case.
 
 ## Licences in the source tree
 
