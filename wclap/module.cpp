@@ -25,7 +25,7 @@ struct OdinPage final : wclap_juce::PageExtension
         switch (type)
         {
             case odin2_sync::kFile:
-                files.receive (static_cast<const uint8_t*> (payload), size);
+                files.receive (payload, size);
                 return;
             case odin2_sync::kEdits:
                 odin2_sync::applyEdits (processor, juce::ValueTree::readFromData (payload, size));
@@ -76,7 +76,7 @@ struct OdinPage final : wclap_juce::PageExtension
 private:
     int32_t sentStep = -2;
     bool sendingFiles = false;
-    odin2_sync::FileSync files;
+    wclap_juce::FileSync files { juce::File (ODIN_STORAGE_PATH) };
 };
 } // namespace
 

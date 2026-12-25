@@ -44,7 +44,7 @@ struct App final
         bridge->onPluginFrame = [this] (uint8_t type, const uint8_t* payload, size_t size) { receiveFrame (type, payload, size); };
 
         // An empty bank, which the original's installers create
-        odin2_sync::FileSync::getRoot().getChildFile ("Soundbanks/User Patches").createDirectory();
+        files.getRoot().getChildFile ("Soundbanks/User Patches").createDirectory();
         createEditor();
     }
 
@@ -60,7 +60,7 @@ struct App final
         sendEdits();
         bridge->flush();
 
-        if (hasUserFiles && timeMs - lastFiles > 1000.0)
+        if (hasUserFiles && timeMs - lastFiles > 100.0)
         {
             lastFiles = timeMs;
             files.sendChanges ([this] (const std::vector<uint8_t>& payload) { bridge->sendPluginFrame (odin2_sync::kFile, payload.data(), payload.size()); }, 4 << 20);
@@ -146,7 +146,7 @@ public:
     }
 
 private:
-    odin2_sync::FileSync files;
+    wclap_juce::FileSync files { juce::File (ODIN_STORAGE_PATH) };
     std::unique_ptr<odin2_sync::Settings> settings;
     juce::ValueTree tuning;
     double lastFiles = 0.0;

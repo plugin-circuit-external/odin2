@@ -948,6 +948,32 @@ void PatchBrowser::loadPatchWithFileBrowserAndCopyToCategory(String p_directory)
 	});
 }
 
+// ZipFile::uncompressTo() takes a name that starts with "~" for an absolute path
+static bool uncompressSoundbank(ZipFile &p_zip, const File &p_directory) {
+	for (int i = 0; i < p_zip.getNumEntries(); ++i) {
+		const auto path = p_zip.getEntry(i)->filename.replaceCharacter('\\', '/');
+		const File file(p_directory.getFullPathName() + File::getSeparatorString() + path);
+		if (!file.isAChildOf(p_directory)) {
+			return false;
+		}
+		if (path.endsWithChar('/')) {
+			file.createDirectory();
+			continue;
+		}
+
+		std::unique_ptr<InputStream> stream(p_zip.createStreamForEntry(i));
+		MemoryBlock contents;
+		if (stream == nullptr) {
+			return false;
+		}
+		stream->readIntoMemoryBlock(contents);
+		if (!file.getParentDirectory().createDirectory() || !file.replaceWithData(contents.getData(), contents.getSize())) {
+			return false;
+		}
+	}
+	return p_zip.getNumEntries() > 0;
+}
+
 void PatchBrowser::loadSoundbankWithFileBrowser(String p_directory) {
 	File file;
 
@@ -990,7 +1016,7 @@ void PatchBrowser::loadSoundbankWithFileBrowser(String p_directory) {
 			if (dir_to_create.createDirectory()) {
 
 				ZipFile soundbank_zip(file_stream);
-				if (soundbank_zip.uncompressTo(dir_to_create)) {
+				if (uncompressSoundbank(soundbank_zip, dir_to_create)) {
 					m_soundbank_selector.regenerateContent();
 					m_category_selector.setDirectory(m_soundbank_selector.getSubDirectoryAndHighlightItFromName(soundbank_name));
 					m_patch_selector.setDirectory(m_category_selector.getFirstSubDirectoryAndHighlightIt());

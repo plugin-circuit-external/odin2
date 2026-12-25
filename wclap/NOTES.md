@@ -21,7 +21,7 @@ random seeds, are identical to the bit. All 258 parameters have the same ids, na
 
 ## What doesn't
 
-- Links open nothing: "Visit www.thewavewarden.com", "Open Main Storage Path" and those in the advertisement.
+- "Open Main Storage Path" opens nothing.
 - Whether saved presets and settings survive a restart depends on the host giving the plugin a folder. In the test page they
   live in memory. Empty soundbanks and categories are not kept.
 - The original allocates memory on the audio thread in places (arpeggiator, list of held notes, change of tempo). That is
@@ -43,6 +43,7 @@ they exchange beside parameters. In `Source/`:
 - **Dialogs** don't block (`Helpers::confirm`).
 - **No threads:** images are scaled when they are first drawn (`ODIN_NO_THREADS`).
 - A state without its "misc" part is ignored instead of crashing.
+- Soundbanks with names that start with `~` in them are unpacked where they belong.
 
 ## Licences in the source tree
 
