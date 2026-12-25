@@ -143,8 +143,8 @@ inline ValueTree getTuning(const OdinAudioProcessor& processor) {
 
 inline void setTuning(OdinAudioProcessor& processor, const ValueTree& tree) {
   try {
-    Tunings::Tuning tuning(Tunings::parseSCLData(tree["scl"].toString().toStdString()),
-                           Tunings::parseKBMData(tree["kbm"].toString().toStdString()));
+    auto tuning = OdinAudioProcessor::makeTuning(Tunings::parseSCLData(tree["scl"].toString().toStdString()),
+                                                 Tunings::parseKBMData(tree["kbm"].toString().toStdString()));
     const ScopedLock lock(processor.getCallbackLock());
     std::swap(processor.m_tuning, tuning);
   }

@@ -107,6 +107,17 @@ public:
 	Atomic<int> m_step_led_active = -1;
 	Tunings::Tuning m_tuning;
 
+	// Like the constructor of Tuning, but throws if a damaged file makes frequencies that are no numbers
+	static Tunings::Tuning makeTuning(const Tunings::Scale &p_scale, const Tunings::KeyboardMapping &p_mapping) {
+		Tunings::Tuning tuning(p_scale, p_mapping);
+		for (int note = 0; note < 128; ++note) {
+			if (!std::isfinite((float)tuning.frequencyForMidiNote(note))) {
+				throw Tunings::TuningError("The frequencies of this tuning are no numbers.");
+			}
+		}
+		return tuning;
+	}
+
 private:
 	void setSampleRate(float p_samplerate);
 	void setFilter3EnvValue();

@@ -244,17 +244,14 @@ void TuningComponent::importKBMFromFileBrowser(String p_directory,
 		ConfigFileManager::getInstance().setOptionTuningDir(file.getParentDirectory().getFullPathName());
 		ConfigFileManager::getInstance().saveDataToFile();
 
-		Tunings::KeyboardMapping kbm_from_file;
 		try {
-			kbm_from_file = Tunings::readKBMFile(file_name.toStdString());
+			m_processor.m_tuning = OdinAudioProcessor::makeTuning(m_processor.m_tuning.scale, Tunings::readKBMFile(file_name.toStdString()));
 		} catch (...) {
 			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon,
 			                            "Unable to read keyboard mapping!",
 			                            "Please make sure the file is a proper keyboard mapping file!");
 			return;
 		}
-
-		m_processor.m_tuning = Tunings::Tuning(m_processor.m_tuning.scale, kbm_from_file);
 	});
 }
 
@@ -287,18 +284,14 @@ void TuningComponent::importSCLFromFileBrowser(String p_directory,
 		ConfigFileManager::getInstance().saveDataToFile();
 		ConfigFileManager::getInstance().setOptionTuningDir(file.getParentDirectory().getFullPathName());
 
-		Tunings::Scale scale_from_file;
 		try {
-			scale_from_file = Tunings::readSCLFile(file_name.toStdString());
+			m_processor.m_tuning = OdinAudioProcessor::makeTuning(Tunings::readSCLFile(file_name.toStdString()), m_processor.m_tuning.keyboardMapping);
 		} catch (...) {
 			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon,
 			                            "Unable to read Scala file!",
 			                            "Please make sure the file is a proper Scala file!");
 			return;
 		}
-
-		m_processor.m_tuning =
-		    Tunings::Tuning(Tunings::readSCLFile(file_name.toStdString()), m_processor.m_tuning.keyboardMapping);
 	});
 }
 

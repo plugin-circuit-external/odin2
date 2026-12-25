@@ -17,6 +17,32 @@
 
 #include "PluginProcessor.h"
 
+// Values of a damaged patch that are no numbers would stay in the filters. A parameter gets its default, anything else is
+// left out and keeps its value.
+static void removeNan(ValueTree p_tree, AudioProcessorValueTreeState &p_parameters) {
+	const auto isNoNumber = [](const var &p_value) { return !std::isfinite((double)p_value); };
+
+	if (p_tree.hasType("PARAM")) {
+		if (!p_tree.hasProperty("value") || isNoNumber(p_tree["value"])) {
+			if (auto *parameter = p_parameters.getParameter(p_tree["id"].toString())) {
+				p_tree.setProperty("value", parameter->convertFrom0to1(parameter->getDefaultValue()), nullptr);
+			}
+		}
+		return;
+	}
+
+	for (int i = p_tree.getNumProperties(); --i >= 0;) {
+		const auto name = p_tree.getPropertyName(i);
+		// the names of patches and folders are texts
+		if (!name.toString().contains("patch_") && !name.toString().startsWith("preset_") && isNoNumber(p_tree[name])) {
+			p_tree.removeProperty(name, nullptr);
+		}
+	}
+	for (auto child : p_tree) {
+		removeNan(child, p_parameters);
+	}
+}
+
 // read patch by iterating over all attritubes,
 // setting them if they are available and setting to default if not
 void OdinAudioProcessor::readPatch(const ValueTree &newState) {
@@ -24,6 +50,7 @@ void OdinAudioProcessor::readPatch(const ValueTree &newState) {
 
 	//create deep copy for modification
 	auto newStateMigrated = newState.createCopy();
+	removeNan(newStateMigrated, m_value_tree);
 
 	migratePatch(newStateMigrated);
 

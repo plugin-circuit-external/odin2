@@ -154,7 +154,11 @@ void OdinAudioProcessor::setStateInformation(const void *data, int sizeInBytes) 
 		jassert(xmlState->getChildByName("tuning_kbm") == nullptr);
 		jassert(xmlState->getChildByName("tuning_scl") == nullptr);
 
-		m_tuning = Tunings::Tuning(scl, kbm);
+		try {
+			m_tuning = makeTuning(scl, kbm);
+		} catch (...) {
+			m_tuning = Tunings::Tuning();
+		}
 
 		if (xmlState->hasTagName(m_value_tree.state.getType())) {
 
