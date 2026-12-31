@@ -44,6 +44,8 @@ they exchange beside parameters. In `Source/`:
 - **No threads:** images are scaled when they are first drawn (`ODIN_NO_THREADS`).
 - A state without its "misc" part is ignored instead of crashing.
 - Values in patches and tunings that are no numbers don't reach the sound: a parameter gets its default, a tuning is refused.
+- What a patch holds beside parameters (voices of unison, steps of the arpeggiator, waves and so on) is kept within what the
+  editor offers. A damaged number of voices crashed.
 - Soundbanks with names that start with `~` in them are unpacked where they belong.
 - Importing a file that is no patch says so and changes nothing. A name that exists already is refused, also in other case.
 

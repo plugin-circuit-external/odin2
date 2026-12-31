@@ -43,6 +43,64 @@ static void removeNan(ValueTree p_tree, AudioProcessorValueTreeState &p_paramete
 	}
 }
 
+// The values that aren't parameters, so nothing else limits them. Some are used as an index or a size: a damaged patch must
+// not go beyond what the editor offers. Values inside the range stay as they are.
+static void limitValues(ValueTree p_patch) {
+	struct Range {
+		const char *names;
+		double min, max;
+	};
+	static const Range ranges[] = {
+	    {"osc?_analog_wave", 0, 3},
+	    {"osc?_wavetable", 1, 35},
+	    {"osc?_type", 1, OSC_TYPE_SPECDRAW},
+	    {"osc?_carrier_ratio", 1, 16},
+	    {"osc?_modulator_ratio", 1, 16},
+	    {"osc?_*draw_values_*", -1, 1},
+	    {"fil?_type", FILTER_TYPE_NONE, FILTER_TYPE_RINGMOD},
+	    {"fil?_vowel_*", 0, 7},
+	    {"lfo?_wave", 0, 22},
+	    {"amount_?_row_?", -1, 1},
+	    {"unison_voices", 1, 12},
+	    {"legato", 0, 2},
+	    {"dist_algo", 1, 3},
+	    {"pitchbend_amount", 0, 24},
+	    {"arp_octaves", 1, 4},
+	    {"arp_steps", 1, NUMBER_SEQUENCE_STEPS},
+	    {"arp_gate", 10, 200},
+	    {"*_synctime_numerator", 0, 7},
+	    {"*_synctime_denominator", 0, 8},
+	    {"*_position", 0, 4},
+	};
+
+	for (auto tree : p_patch) {
+		if (tree.hasType("PARAM")) {
+			continue;
+		}
+		for (int i = 0; i < tree.getNumProperties(); ++i) {
+			const auto name  = tree.getPropertyName(i);
+			const auto value = (double)tree[name];
+			for (const auto &range : ranges) {
+				if (name.toString().matchesWildcard(range.names, false)) {
+					if (value < range.min || value > range.max) {
+						tree.setProperty(name, jlimit(range.min, range.max, value), nullptr);
+					}
+					break;
+				}
+			}
+		}
+	}
+
+	// there are no tables for the numbers between
+	auto misc = p_patch.getChildWithName("misc");
+	if (misc.hasProperty("unison_voices")) {
+		const int voices = misc["unison_voices"];
+		if (voices == 5 || (voices > 6 && voices < 12)) {
+			misc.setProperty("unison_voices", voices == 5 ? 4 : 6, nullptr);
+		}
+	}
+}
+
 // read patch by iterating over all attritubes,
 // setting them if they are available and setting to default if not
 void OdinAudioProcessor::readPatch(const ValueTree &newState) {
@@ -53,6 +111,7 @@ void OdinAudioProcessor::readPatch(const ValueTree &newState) {
 	removeNan(newStateMigrated, m_value_tree);
 
 	migratePatch(newStateMigrated);
+	limitValues(newStateMigrated);
 
 //avoid compiler warning unused variable
 #if (JUCE_DEBUG && !JUCE_DISABLE_ASSERTIONS) || DOXYGEN
