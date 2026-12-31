@@ -39,8 +39,9 @@ endif()
 list(TRANSFORM SOURCES PREPEND "${ROOT}/")
 
 # A copy of the tuning library with changes: it always took the first repetition of a keyboard mapping and read outside of the
-# keys if the reference note wasn't in it, and it ignored which degree of the scale the mapping repeats at.
-# A mapping that repeats at a degree above the scale is handled as before
+# keys if the reference note wasn't in it. Such mappings have no old pitches to keep, so they get the right ones, which needs
+# the degree of the scale the mapping repeats at. With the reference note in the first repetition the library ignores that
+# degree as before, so that sessions sound as in the original
 set(LIBRARY "${ROOT}/libs/tuning-library/include")
 set(TUNING "${CMAKE_CURRENT_BINARY_DIR}/generated/tuning-library")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${LIBRARY}/TuningsImpl.h")
@@ -62,7 +63,7 @@ replace("        int posScale0 = 256 + k.middleNote;" "        int middleNote = 
         int posScale0 = 256 + middleNote;")
 replace("k.tuningConstantNote - k.middleNote;" "k.tuningConstantNote - middleNote;")
 replace("                    thisRound = (distanceFromScale0 - push - 1) % s.count;" "                    thisRound = (distanceFromScale0 - push - 1) % s.count;
-                    if( cm >= 0 && k.octaveDegrees > 0 && k.octaveDegrees != k.count && k.octaveDegrees <= s.count )
+                    if( middleNote != k.middleNote && cm >= 0 && k.octaveDegrees > 0 && k.octaveDegrees != k.count && k.octaveDegrees <= s.count )
                     {
                         rounds = (distanceFromScale0 - mappingKey) / k.count;
                         thisRound = cm - 1;
