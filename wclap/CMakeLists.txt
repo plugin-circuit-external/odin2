@@ -43,7 +43,7 @@ list(TRANSFORM SOURCES PREPEND "${ROOT}/")
 # A mapping that repeats at a degree above the scale is handled as before
 set(LIBRARY "${ROOT}/libs/tuning-library/include")
 set(TUNING "${CMAKE_CURRENT_BINARY_DIR}/generated/tuning-library")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${LIBRARY}/Tunings.h" "${LIBRARY}/TuningsImpl.h")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${LIBRARY}/TuningsImpl.h")
 file(READ "${LIBRARY}/TuningsImpl.h" TEXT)
 function(replace old new)
     string(FIND "${TEXT}" "${old}" position)
