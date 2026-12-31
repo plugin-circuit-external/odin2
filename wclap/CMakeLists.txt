@@ -38,6 +38,51 @@ else()
 endif()
 list(TRANSFORM SOURCES PREPEND "${ROOT}/")
 
+# A copy of the tuning library with changes: it always took the first repetition of a keyboard mapping and read outside of the
+# keys if the reference note wasn't in it, and it ignored which degree of the scale the mapping repeats at.
+# A mapping that repeats at a degree above the scale is handled as before
+set(LIBRARY "${ROOT}/libs/tuning-library/include")
+set(TUNING "${CMAKE_CURRENT_BINARY_DIR}/generated/tuning-library")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${LIBRARY}/Tunings.h" "${LIBRARY}/TuningsImpl.h")
+file(READ "${LIBRARY}/TuningsImpl.h" TEXT)
+function(replace old new)
+    string(FIND "${TEXT}" "${old}" position)
+    if(position EQUAL -1)
+        message(FATAL_ERROR "TuningsImpl.h has no \"${old}\"")
+    endif()
+    string(REPLACE "${old}" "${new}" TEXT "${TEXT}")
+    set(TEXT "${TEXT}" PARENT_SCOPE)
+endfunction()
+replace("        int posScale0 = 256 + k.middleNote;" "        int middleNote = k.middleNote;
+        if( k.count > 0 )
+        {
+            const int distance = k.tuningConstantNote - middleNote;
+            middleNote += (distance / k.count - (distance % k.count < 0 ? 1 : 0)) * k.count;
+        }
+        int posScale0 = 256 + middleNote;")
+replace("k.tuningConstantNote - k.middleNote;" "k.tuningConstantNote - middleNote;")
+replace("                    thisRound = (distanceFromScale0 - push - 1) % s.count;" "                    thisRound = (distanceFromScale0 - push - 1) % s.count;
+                    if( cm >= 0 && k.octaveDegrees > 0 && k.octaveDegrees != k.count && k.octaveDegrees <= s.count )
+                    {
+                        rounds = (distanceFromScale0 - mappingKey) / k.count;
+                        thisRound = cm - 1;
+                        if( cm == 0 )
+                        {
+                            rounds--;
+                            thisRound = k.octaveDegrees - 1;
+                        }
+                        rounds += thisRound / s.count;
+                        thisRound %= s.count;
+                    }")
+set(BEFORE)
+if(EXISTS "${TUNING}/include/TuningsImpl.h")
+    file(READ "${TUNING}/include/TuningsImpl.h" BEFORE)
+endif()
+if(NOT "${BEFORE}" STREQUAL "${TEXT}")
+    file(WRITE "${TUNING}/include/TuningsImpl.h" "${TEXT}")
+endif()
+configure_file("${LIBRARY}/Tunings.h" "${TUNING}/include/Tunings.h" COPYONLY)
+
 # As a list in a file: circuit_forge_binary_data puts the names on the command line, and 1500 are too long for Linux
 list(JOIN ASSETS "\n" LISTS)
 set(DATA "${CMAKE_CURRENT_BINARY_DIR}/generated/BinaryData")
@@ -48,7 +93,7 @@ add_custom_command(OUTPUT "${DATA}.h" "${DATA}.cpp"
 
 add_library(odin2_plugin OBJECT ${SOURCES} "${DATA}.h" "${DATA}.cpp")
 target_include_directories(odin2_plugin PUBLIC "${CMAKE_CURRENT_LIST_DIR}" "${CMAKE_CURRENT_LIST_DIR}/shim"
-    "${CMAKE_CURRENT_BINARY_DIR}/generated" "${CMAKE_CURRENT_BINARY_DIR}/generated/JuceLibraryCode" "${ROOT}/Source" "${ROOT}/libs/tuning-library" "${ROOT}/libs/json/include")
+    "${CMAKE_CURRENT_BINARY_DIR}/generated" "${CMAKE_CURRENT_BINARY_DIR}/generated/JuceLibraryCode" "${ROOT}/Source" "${TUNING}" "${ROOT}/libs/json/include")
 # ODIN_LINUX: the user's files are in ~/.local/share/odin2
 target_compile_definitions(odin2_plugin PUBLIC ODIN_LINUX=1 ODIN_HEADLESS=${HEADLESS} ODIN_NO_THREADS=1)
 target_compile_options(odin2_plugin PUBLIC -w)

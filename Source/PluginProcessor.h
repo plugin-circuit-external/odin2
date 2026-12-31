@@ -107,8 +107,16 @@ public:
 	Atomic<int> m_step_led_active = -1;
 	Tunings::Tuning m_tuning;
 
-	// Like the constructor of Tuning, but throws if a damaged file makes frequencies that are no numbers
+	// Like the constructor of Tuning, but throws if a damaged file has numbers that are far too high or makes frequencies that
+	// are no numbers
 	static Tunings::Tuning makeTuning(const Tunings::Scale &p_scale, const Tunings::KeyboardMapping &p_mapping) {
+		auto numbers = p_mapping.keys;
+		numbers.insert(numbers.end(), {p_mapping.count, p_mapping.middleNote, p_mapping.tuningConstantNote, p_mapping.octaveDegrees});
+		for (int number : numbers) {
+			if (number < -1 || number > 10000) {
+				throw Tunings::TuningError("The keyboard mapping has a number above 10000.");
+			}
+		}
 		Tunings::Tuning tuning(p_scale, p_mapping);
 		for (int note = 0; note < 128; ++note) {
 			if (!std::isfinite((float)tuning.frequencyForMidiNote(note))) {
