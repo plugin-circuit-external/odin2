@@ -39,9 +39,9 @@ endif()
 list(TRANSFORM SOURCES PREPEND "${ROOT}/")
 
 # A copy of the tuning library with changes: it always took the first repetition of a keyboard mapping and read outside of the
-# keys if the reference note wasn't in it. Such mappings have no old pitches to keep, so they get the right ones, which needs
-# the degree of the scale the mapping repeats at. With the reference note in the first repetition the library ignores that
-# degree as before, so that sessions sound as in the original
+# keys if the reference note wasn't in it. Such mappings have no old pitches to keep, so they get the right ones: every
+# repetition is as many degrees of the scale higher as the mapping says. With the reference note in the first repetition the
+# library ignores that number as before, so that sessions sound as in the original
 set(LIBRARY "${ROOT}/libs/tuning-library/include")
 set(TUNING "${CMAKE_CURRENT_BINARY_DIR}/generated/tuning-library")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${LIBRARY}/TuningsImpl.h")
@@ -54,26 +54,29 @@ function(replace old new)
     string(REPLACE "${old}" "${new}" TEXT "${TEXT}")
     set(TEXT "${TEXT}" PARENT_SCOPE)
 endfunction()
-replace("        int posScale0 = 256 + k.middleNote;" "        int middleNote = k.middleNote;
-        if( k.count > 0 )
-        {
-            const int distance = k.tuningConstantNote - middleNote;
-            middleNote += (distance / k.count - (distance % k.count < 0 ? 1 : 0)) * k.count;
-        }
-        int posScale0 = 256 + middleNote;")
-replace("k.tuningConstantNote - k.middleNote;" "k.tuningConstantNote - middleNote;")
+replace("            scalePositionOfTuningNote = k.keys[scalePositionOfTuningNote];" "        {
+            outside = scalePositionOfTuningNote < 0 || scalePositionOfTuningNote >= k.count;
+            scalePositionOfTuningNote = outside ? degreeOf( scalePositionOfTuningNote ) : k.keys[scalePositionOfTuningNote];
+            if( outside )
+            {
+                base = scalePositionOfTuningNote / s.count * s.count;
+                scalePositionOfTuningNote -= base;
+            }
+        }")
+replace("        int scalePositionOfTuningNote = k.tuningConstantNote - k.middleNote;" "        bool outside = false;
+        int base = 0;
+        const int octave = k.octaveDegrees > 0 ? k.octaveDegrees : k.count;
+        const auto degreeOf = [&]( int distance ) {
+            const int repetition = distance / k.count - ( distance % k.count < 0 ? 1 : 0 );
+            return repetition * octave + k.keys[distance - repetition * k.count];
+        };
+        int scalePositionOfTuningNote = k.tuningConstantNote - k.middleNote;")
 replace("                    thisRound = (distanceFromScale0 - push - 1) % s.count;" "                    thisRound = (distanceFromScale0 - push - 1) % s.count;
-                    if( middleNote != k.middleNote && cm >= 0 && k.octaveDegrees > 0 && k.octaveDegrees != k.count && k.octaveDegrees <= s.count )
+                    if( outside && cm >= 0 )
                     {
-                        rounds = (distanceFromScale0 - mappingKey) / k.count;
-                        thisRound = cm - 1;
-                        if( cm == 0 )
-                        {
-                            rounds--;
-                            thisRound = k.octaveDegrees - 1;
-                        }
-                        rounds += thisRound / s.count;
-                        thisRound %= s.count;
+                        const int degree = degreeOf( distanceFromScale0 ) - base;
+                        rounds = (degree - 1) / s.count;
+                        thisRound = (degree - 1) % s.count;
                     }")
 set(BEFORE)
 if(EXISTS "${TUNING}/include/TuningsImpl.h")
